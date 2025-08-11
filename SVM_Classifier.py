@@ -2,6 +2,7 @@
 
 import os
 import numpy as np
+import pandas as pd
 import librosa
 from scipy.stats import skew, kurtosis
 from noisereduce import reduce_noise
@@ -51,7 +52,12 @@ def preprocess_and_extract_file_level_features(data_path, sample_rate=48000):
             features.append(feature_vector)
 
             # Step 5: Extract the label (username) from the file name
-            label = file_name.split('_')[0]  # Extract "farmerjack" from "farmerjack_10.wav"
+            # Handle both formats: "farmerjack_10.wav" and "speaker_0000_1.wav"
+            parts = file_name.split('_')
+            if len(parts) >= 2 and parts[0] == 'speaker':
+                label = f"{parts[0]}_{parts[1]}"  # Extract "speaker_0000" from "speaker_0000_1.wav"
+            else:
+                label = parts[0]  # Extract "farmerjack" from "farmerjack_10.wav"
             labels.append(label)
 
     return np.array(features), np.array(labels)
@@ -221,8 +227,12 @@ print("Confusion Matrix:\n", cm)
 
 
 
-chi2, p, dof, expected = stats.chi2_contingency(cm)
-print(f"Chi2: {chi2}, p-value: {p}")
+try:
+    chi2, p, dof, expected = stats.chi2_contingency(cm)
+    print(f"Chi2: {chi2}, p-value: {p}")
+except ValueError as e:
+    print(f"Chi-square test failed: {e}")
+    print("Note: Chi-square test requires sufficient expected frequencies in all cells")
 
 from sklearn.model_selection import cross_val_score
 
